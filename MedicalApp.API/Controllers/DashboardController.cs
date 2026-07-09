@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using MedicalApp.API.Services;
 using Microsoft.Extensions.Logging;
+using System;
 using System.Threading.Tasks;
 
 namespace MedicalApp.API.Controllers
@@ -26,7 +27,7 @@ namespace MedicalApp.API.Controllers
                 var stats = await _dashboardService.GetDashboardStatsAsync();
                 return Ok(stats);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des statistiques");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des statistiques");
@@ -41,7 +42,7 @@ namespace MedicalApp.API.Controllers
                 var trends = await _dashboardService.GetDailyTrendsAsync(days);
                 return Ok(trends);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des tendances");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des tendances");
@@ -56,7 +57,7 @@ namespace MedicalApp.API.Controllers
                 var topMedecins = await _dashboardService.GetTopMedecinsAsync(limit);
                 return Ok(topMedecins);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des meilleurs médecins");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des meilleurs médecins");
@@ -71,7 +72,7 @@ namespace MedicalApp.API.Controllers
                 var stats = await _dashboardService.GetHospitalisationsStatsAsync();
                 return Ok(stats);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des statistiques d'hospitalisation");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des statistiques d'hospitalisation");

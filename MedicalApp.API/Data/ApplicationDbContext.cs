@@ -16,12 +16,12 @@ namespace MedicalApp.API.Data
         public DbSet<RendezVous> RendezVous { get; set; }
         public DbSet<Hospitalisation> Hospitalisations { get; set; }
         public DbSet<Ordonnance> Ordonnances { get; set; }
+        public DbSet<User> Users { get; set; } // Nouveau
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            // Index pour optimiser les recherches
             modelBuilder.Entity<Patient>()
                 .HasIndex(p => new { p.Nom, p.Prenom })
                 .HasDatabaseName("IX_Patients_NomPrenom");
@@ -38,19 +38,21 @@ namespace MedicalApp.API.Data
                 .HasIndex(r => new { r.MedecinId, r.DateHeure })
                 .HasDatabaseName("IX_RendezVous_MedecinDate");
 
-            // Règles métier : vérification des rendez-vous
-            modelBuilder.Entity<RendezVous>()
-                .HasCheckConstraint("CK_RendezVous_Date", "DateHeure > GETDATE()");
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.Email)
+                .IsUnique()
+                .HasDatabaseName("IX_Users_Email");
 
-            // Règles métier : validation des statuts
             modelBuilder.Entity<RendezVous>()
-                .HasCheckConstraint("CK_RendezVous_Statut", 
-                    "Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')");
+                .ToTable(t => t.HasCheckConstraint("CK_RendezVous_Date", "DateHeure > CURRENT_TIMESTAMP"));
 
-            // Règles métier : expiration des ordonnances
+            modelBuilder.Entity<RendezVous>()
+                .ToTable(t => t.HasCheckConstraint("CK_RendezVous_Statut", 
+                    "Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')"));
+
             modelBuilder.Entity<Ordonnance>()
-                .HasCheckConstraint("CK_Ordonnance_Expiration", 
-                    "DateExpiration > DateCreation");
+                .ToTable(t => t.HasCheckConstraint("CK_Ordonnance_Expiration", 
+                    "DateExpiration > DateCreation"));
         }
     }
 }

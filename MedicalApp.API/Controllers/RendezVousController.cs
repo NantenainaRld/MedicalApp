@@ -29,7 +29,7 @@ namespace MedicalApp.API.Controllers
                 var rendezVous = await _rendezVousService.GetAllRendezVousAsync();
                 return Ok(rendezVous);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des rendez-vous");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des rendez-vous");
@@ -48,7 +48,7 @@ namespace MedicalApp.API.Controllers
             {
                 return NotFound($"Rendez-vous avec ID {id} non trouvé");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la récupération du rendez-vous {id}");
                 return StatusCode(500, $"Une erreur est survenue lors de la récupération du rendez-vous {id}");
@@ -67,7 +67,7 @@ namespace MedicalApp.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la création du rendez-vous");
                 return StatusCode(500, "Une erreur est survenue lors de la création du rendez-vous");
@@ -90,7 +90,7 @@ namespace MedicalApp.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la mise à jour du statut du rendez-vous {id}");
                 return StatusCode(500, $"Une erreur est survenue lors de la mise à jour du statut");
@@ -113,7 +113,7 @@ namespace MedicalApp.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de l'annulation du rendez-vous {id}");
                 return StatusCode(500, $"Une erreur est survenue lors de l'annulation du rendez-vous");
@@ -128,7 +128,7 @@ namespace MedicalApp.API.Controllers
                 var rendezVous = await _rendezVousService.GetRendezVousByMedecinAsync(medecinId);
                 return Ok(rendezVous);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la récupération des rendez-vous du médecin {medecinId}");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des rendez-vous");
@@ -143,7 +143,7 @@ namespace MedicalApp.API.Controllers
                 var rendezVous = await _rendezVousService.GetRendezVousByPatientAsync(patientId);
                 return Ok(rendezVous);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la récupération des rendez-vous du patient {patientId}");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des rendez-vous");
@@ -158,7 +158,7 @@ namespace MedicalApp.API.Controllers
                 var rendezVous = await _rendezVousService.GetTodayRendezVousAsync();
                 return Ok(rendezVous);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des rendez-vous du jour");
                 return StatusCode(500, "Une erreur est survenue lors de la récupération des rendez-vous du jour");

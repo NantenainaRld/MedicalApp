@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using MedicalApp.API.Data;
 using MedicalApp.API.Services;
+using MedicalApp.API.Middleware;
 using Serilog;
-using DinkToPdf;
-using DinkToPdf.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,63 +19,101 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
-// Add services to the container.
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 // Configuration Database
+var dbPath = Path.Combine(Directory.GetCurrentDirectory(), "medicalapp.db");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite($"Data Source={dbPath}"));
 
-// Configuration AutoMapper
 builder.Services.AddAutoMapper(typeof(Program));
 
-// Services DI
+// Configuration JWT
+var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? "MedicalAppSuperSecretKey123456789!@#$%";
+var key = Encoding.UTF8.GetBytes(jwtSecretKey);
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.RequireHttpsMetadata = false;
+    options.SaveToken = true;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(key),
+        ValidateIssuer = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "MedicalAppAPI",
+        ValidateAudience = true,
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "MedicalAppClient",
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.Zero
+    };
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("Admin", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("Medecin", policy => policy.RequireRole("Admin", "Medecin"));
+    options.AddPolicy("Patient", policy => policy.RequireRole("Admin", "Medecin", "Patient"));
+});
+
+// Services DI - TOUS les services
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IRendezVousService, RendezVousService>();
-builder.Services.AddScoped<IMedecinService, MedecinService>();
-builder.Services.AddScoped<IHospitalisationService, HospitalisationService>();
 builder.Services.AddScoped<IOrdonnanceService, OrdonnanceService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IHospitalisationService, HospitalisationService>();
+builder.Services.AddScoped<IMedecinService, MedecinService>(); // ← AJOUTÉ
+builder.Services.AddScoped<JwtService>();
 
-// PDF Converter
-builder.Services.AddSingleton(typeof(IConverter), new SynchronizedConverter(new PdfTools()));
-
-// CORS
+// Configuration CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowReactApp",
-        builder =>
-        {
-            builder.WithOrigins("http://localhost:3000")
-                   .AllowAnyHeader()
-                   .AllowAnyMethod();
-        });
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
 });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
-app.UseHttpsRedirection();
-
+// Utiliser CORS avant Authentication et Authorization
 app.UseCors("AllowReactApp");
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-// Créer la base de données et appliquer les migrations
+// Créer la base de données
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    dbContext.Database.EnsureDeleted();
     dbContext.Database.EnsureCreated();
+    
+    // Créer un admin par défaut
+    var userService = scope.ServiceProvider.GetRequiredService<IAuthService>();
+    if (!await userService.UserExistsAsync("admin@medicalapp.com"))
+    {
+        await userService.RegisterAsync(new MedicalApp.API.DTOs.RegisterDTO
+        {
+            Email = "admin@medicalapp.com",
+            Password = "Admin123!",
+            Nom = "Admin",
+            Prenom = "System",
+            Role = "Admin"
+        });
+        Console.WriteLine("✅ Compte admin créé: admin@medicalapp.com / Admin123!");
+    }
 }
 
 app.Run();

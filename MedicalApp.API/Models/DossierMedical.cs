@@ -14,11 +14,11 @@ namespace MedicalApp.API.Models
         [ForeignKey("PatientId")]
         public virtual Patient Patient { get; set; }
         
-        public string AntecedentsMedicaux { get; set; }
+        public string? AntecedentsMedicaux { get; set; }
         
-        public string TraitementsEnCours { get; set; }
+        public string? TraitementsEnCours { get; set; }
         
-        public string AllergiesConnues { get; set; }
+        public string? AllergiesConnues { get; set; }
         
         public DateTime DateCreation { get; set; } = DateTime.UtcNow;
         

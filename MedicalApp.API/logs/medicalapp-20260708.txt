@@ -1,0 +1,1281 @@
+2026-07-08 22:10:34.989 +03:00 [INF] Executed DbCommand (26ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
+2026-07-08 22:10:35.398 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Medecins" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Medecins" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "Specialite" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "Disponibilite" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:10:35.400 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Patients" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Patients" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "DateNaissance" TEXT NOT NULL,
+    "Genre" TEXT NOT NULL,
+    "Adresse" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "GroupeSanguin" TEXT NOT NULL,
+    "Allergies" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:10:35.400 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "DossiersMedicaux" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_DossiersMedicaux" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "AntecedentsMedicaux" TEXT NOT NULL,
+    "TraitementsEnCours" TEXT NOT NULL,
+    "AllergiesConnues" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateModification" TEXT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_DossiersMedicaux_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:10:35.401 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Hospitalisations" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Hospitalisations" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "DateEntree" TEXT NOT NULL,
+    "DateSortie" TEXT NULL,
+    "Motif" TEXT NOT NULL,
+    "Service" TEXT NOT NULL,
+    "MedecinTraitant" TEXT NOT NULL,
+    "Observations" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_Hospitalisations_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:10:35.401 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Ordonnances" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Ordonnances" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "Date" TEXT NOT NULL,
+    "Medicaments" TEXT NOT NULL,
+    "Posologie" TEXT NOT NULL,
+    "Duree" TEXT NOT NULL,
+    "Instructions" TEXT NOT NULL,
+    "DateExpiration" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    CONSTRAINT "CK_Ordonnance_Expiration" CHECK (DateExpiration > DateCreation),
+    CONSTRAINT "FK_Ordonnances_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_Ordonnances_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:10:35.402 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RendezVous" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RendezVous" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "DateHeure" TEXT NOT NULL,
+    "Motif" TEXT NOT NULL,
+    "Statut" TEXT NOT NULL,
+    "Notes" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateAnnulation" TEXT NULL,
+    "MotifAnnulation" TEXT NOT NULL,
+    CONSTRAINT "CK_RendezVous_Date" CHECK (DateHeure > CURRENT_TIMESTAMP),
+    CONSTRAINT "CK_RendezVous_Statut" CHECK (Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')),
+    CONSTRAINT "FK_RendezVous_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RendezVous_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:10:35.403 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_DossiersMedicaux_PatientId" ON "DossiersMedicaux" ("PatientId");
+2026-07-08 22:10:35.403 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Hospitalisations_PatientId" ON "Hospitalisations" ("PatientId");
+2026-07-08 22:10:35.404 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Medecins_NomPrenom" ON "Medecins" ("Nom", "Prenom");
+2026-07-08 22:10:35.404 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_MedecinId" ON "Ordonnances" ("MedecinId");
+2026-07-08 22:10:35.405 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_PatientId" ON "Ordonnances" ("PatientId");
+2026-07-08 22:10:35.405 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Patients_NomPrenom" ON "Patients" ("Nom", "Prenom");
+2026-07-08 22:10:35.406 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_MedecinDate" ON "RendezVous" ("MedecinId", "DateHeure");
+2026-07-08 22:10:35.406 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_PatientDate" ON "RendezVous" ("PatientId", "DateHeure");
+2026-07-08 22:10:35.568 +03:00 [INF] Now listening on: http://localhost:5000
+2026-07-08 22:10:35.572 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-07-08 22:10:35.574 +03:00 [INF] Hosting environment: Development
+2026-07-08 22:10:35.574 +03:00 [INF] Content root path: /home/nantenainarld/MedicalApp/MedicalApp.API
+2026-07-08 22:11:08.674 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - null null
+2026-07-08 22:11:08.727 +03:00 [WRN] Failed to determine the https port for redirect.
+2026-07-08 22:11:08.735 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:11:08.767 +03:00 [INF] Route matched with {action = "GetStats", controller = "Dashboard"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult] GetStats() on controller MedicalApp.API.Controllers.DashboardController (MedicalApp.API).
+2026-07-08 22:11:09.311 +03:00 [ERR] Failed executing DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "Patients" AS "p"
+WHERE "p"."EstActif"
+2026-07-08 22:11:09.365 +03:00 [ERR] An exception occurred while iterating over the results of a query for context type 'MedicalApp.API.Data.ApplicationDbContext'.
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+2026-07-08 22:11:09.371 +03:00 [ERR] Erreur lors de la récupération des statistiques
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MedicalApp.API.Services.DashboardService.GetDashboardStatsAsync() in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/DashboardService.cs:line 26
+2026-07-08 22:11:09.378 +03:00 [ERR] Erreur lors de la récupération des statistiques
+System.ApplicationException: Impossible de récupérer les statistiques
+   at MedicalApp.API.Services.DashboardService.GetDashboardStatsAsync() in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/DashboardService.cs:line 61
+   at MedicalApp.API.Controllers.DashboardController.GetStats() in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/DashboardController.cs:line 27
+2026-07-08 22:11:09.386 +03:00 [INF] Executing ObjectResult, writing value of type 'System.String'.
+2026-07-08 22:11:09.413 +03:00 [INF] Executed action MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API) in 640.0839ms
+2026-07-08 22:11:09.415 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:11:09.429 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - 500 null text/plain; charset=utf-8 757.5945ms
+2026-07-08 22:11:49.258 +03:00 [INF] Application is shutting down...
+2026-07-08 22:12:00.793 +03:00 [INF] Executed DbCommand (17ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
+2026-07-08 22:12:01.210 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Medecins" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Medecins" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "Specialite" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "Disponibilite" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:12:01.211 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Patients" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Patients" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "DateNaissance" TEXT NOT NULL,
+    "Genre" TEXT NOT NULL,
+    "Adresse" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "GroupeSanguin" TEXT NOT NULL,
+    "Allergies" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:12:01.213 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "DossiersMedicaux" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_DossiersMedicaux" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "AntecedentsMedicaux" TEXT NOT NULL,
+    "TraitementsEnCours" TEXT NOT NULL,
+    "AllergiesConnues" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateModification" TEXT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_DossiersMedicaux_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:12:01.214 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Hospitalisations" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Hospitalisations" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "DateEntree" TEXT NOT NULL,
+    "DateSortie" TEXT NULL,
+    "Motif" TEXT NOT NULL,
+    "Service" TEXT NOT NULL,
+    "MedecinTraitant" TEXT NOT NULL,
+    "Observations" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_Hospitalisations_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:12:01.214 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Ordonnances" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Ordonnances" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "Date" TEXT NOT NULL,
+    "Medicaments" TEXT NOT NULL,
+    "Posologie" TEXT NOT NULL,
+    "Duree" TEXT NOT NULL,
+    "Instructions" TEXT NOT NULL,
+    "DateExpiration" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    CONSTRAINT "CK_Ordonnance_Expiration" CHECK (DateExpiration > DateCreation),
+    CONSTRAINT "FK_Ordonnances_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_Ordonnances_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:12:01.215 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RendezVous" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RendezVous" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "DateHeure" TEXT NOT NULL,
+    "Motif" TEXT NOT NULL,
+    "Statut" TEXT NOT NULL,
+    "Notes" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateAnnulation" TEXT NULL,
+    "MotifAnnulation" TEXT NOT NULL,
+    CONSTRAINT "CK_RendezVous_Date" CHECK (DateHeure > CURRENT_TIMESTAMP),
+    CONSTRAINT "CK_RendezVous_Statut" CHECK (Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')),
+    CONSTRAINT "FK_RendezVous_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RendezVous_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:12:01.216 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_DossiersMedicaux_PatientId" ON "DossiersMedicaux" ("PatientId");
+2026-07-08 22:12:01.217 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Hospitalisations_PatientId" ON "Hospitalisations" ("PatientId");
+2026-07-08 22:12:01.218 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Medecins_NomPrenom" ON "Medecins" ("Nom", "Prenom");
+2026-07-08 22:12:01.218 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_MedecinId" ON "Ordonnances" ("MedecinId");
+2026-07-08 22:12:01.219 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_PatientId" ON "Ordonnances" ("PatientId");
+2026-07-08 22:12:01.220 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Patients_NomPrenom" ON "Patients" ("Nom", "Prenom");
+2026-07-08 22:12:01.220 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_MedecinDate" ON "RendezVous" ("MedecinId", "DateHeure");
+2026-07-08 22:12:01.221 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_PatientDate" ON "RendezVous" ("PatientId", "DateHeure");
+2026-07-08 22:12:01.313 +03:00 [INF] Now listening on: http://localhost:5000
+2026-07-08 22:12:01.318 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-07-08 22:12:01.320 +03:00 [INF] Hosting environment: Development
+2026-07-08 22:12:01.320 +03:00 [INF] Content root path: /home/nantenainarld/MedicalApp/MedicalApp.API
+2026-07-08 22:12:31.523 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - null null
+2026-07-08 22:12:31.578 +03:00 [WRN] Failed to determine the https port for redirect.
+2026-07-08 22:12:31.586 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:12:31.619 +03:00 [INF] Route matched with {action = "GetStats", controller = "Dashboard"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult] GetStats() on controller MedicalApp.API.Controllers.DashboardController (MedicalApp.API).
+2026-07-08 22:12:32.152 +03:00 [ERR] Failed executing DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "Patients" AS "p"
+WHERE "p"."EstActif"
+2026-07-08 22:12:32.174 +03:00 [ERR] An exception occurred while iterating over the results of a query for context type 'MedicalApp.API.Data.ApplicationDbContext'.
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+2026-07-08 22:12:32.181 +03:00 [ERR] Erreur lors de la récupération des statistiques
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MedicalApp.API.Services.DashboardService.GetDashboardStatsAsync() in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/DashboardService.cs:line 26
+2026-07-08 22:12:32.188 +03:00 [ERR] Erreur lors de la récupération des statistiques
+System.ApplicationException: Impossible de récupérer les statistiques
+   at MedicalApp.API.Services.DashboardService.GetDashboardStatsAsync() in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/DashboardService.cs:line 61
+   at MedicalApp.API.Controllers.DashboardController.GetStats() in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/DashboardController.cs:line 27
+2026-07-08 22:12:32.196 +03:00 [INF] Executing ObjectResult, writing value of type 'System.String'.
+2026-07-08 22:12:32.207 +03:00 [INF] Executed action MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API) in 581.3843ms
+2026-07-08 22:12:32.208 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:12:32.221 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - 500 null text/plain; charset=utf-8 700.408ms
+2026-07-08 22:12:59.762 +03:00 [INF] Application is shutting down...
+2026-07-08 22:15:19.837 +03:00 [INF] Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+2026-07-08 22:15:19.996 +03:00 [INF] Executed DbCommand (22ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*) FROM "sqlite_master" WHERE "name" = '__EFMigrationsLock' AND "type" = 'table';
+2026-07-08 22:15:20.013 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE IF NOT EXISTS "__EFMigrationsLock" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK___EFMigrationsLock" PRIMARY KEY,
+    "Timestamp" TEXT NOT NULL
+);
+2026-07-08 22:15:20.018 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT OR IGNORE INTO "__EFMigrationsLock"("Id", "Timestamp") VALUES(1, '2026-07-08 19:15:20.0145296+00:00');
+SELECT changes();
+2026-07-08 22:15:20.123 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+    "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
+    "ProductVersion" TEXT NOT NULL
+);
+2026-07-08 22:15:20.137 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*) FROM "sqlite_master" WHERE "name" = '__EFMigrationsHistory' AND "type" = 'table';
+2026-07-08 22:15:20.141 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT "MigrationId", "ProductVersion"
+FROM "__EFMigrationsHistory"
+ORDER BY "MigrationId";
+2026-07-08 22:15:20.165 +03:00 [INF] Applying migration '20260708191505_InitialCreate'.
+2026-07-08 22:15:20.217 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Medecins" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Medecins" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "Specialite" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "Disponibilite" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:15:20.218 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Patients" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Patients" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "DateNaissance" TEXT NOT NULL,
+    "Genre" TEXT NOT NULL,
+    "Adresse" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "GroupeSanguin" TEXT NOT NULL,
+    "Allergies" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:15:20.219 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "DossiersMedicaux" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_DossiersMedicaux" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "AntecedentsMedicaux" TEXT NOT NULL,
+    "TraitementsEnCours" TEXT NOT NULL,
+    "AllergiesConnues" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateModification" TEXT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_DossiersMedicaux_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:20.219 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Hospitalisations" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Hospitalisations" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "DateEntree" TEXT NOT NULL,
+    "DateSortie" TEXT NULL,
+    "Motif" TEXT NOT NULL,
+    "Service" TEXT NOT NULL,
+    "MedecinTraitant" TEXT NOT NULL,
+    "Observations" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_Hospitalisations_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:20.220 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Ordonnances" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Ordonnances" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "Date" TEXT NOT NULL,
+    "Medicaments" TEXT NOT NULL,
+    "Posologie" TEXT NOT NULL,
+    "Duree" TEXT NOT NULL,
+    "Instructions" TEXT NOT NULL,
+    "DateExpiration" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    CONSTRAINT "CK_Ordonnance_Expiration" CHECK (DateExpiration > DateCreation),
+    CONSTRAINT "FK_Ordonnances_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_Ordonnances_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:20.220 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RendezVous" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RendezVous" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "DateHeure" TEXT NOT NULL,
+    "Motif" TEXT NOT NULL,
+    "Statut" TEXT NOT NULL,
+    "Notes" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateAnnulation" TEXT NULL,
+    "MotifAnnulation" TEXT NOT NULL,
+    CONSTRAINT "CK_RendezVous_Date" CHECK (DateHeure > CURRENT_TIMESTAMP),
+    CONSTRAINT "CK_RendezVous_Statut" CHECK (Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')),
+    CONSTRAINT "FK_RendezVous_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RendezVous_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:20.221 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_DossiersMedicaux_PatientId" ON "DossiersMedicaux" ("PatientId");
+2026-07-08 22:15:20.221 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Hospitalisations_PatientId" ON "Hospitalisations" ("PatientId");
+2026-07-08 22:15:20.222 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Medecins_NomPrenom" ON "Medecins" ("Nom", "Prenom");
+2026-07-08 22:15:20.222 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_MedecinId" ON "Ordonnances" ("MedecinId");
+2026-07-08 22:15:20.223 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_PatientId" ON "Ordonnances" ("PatientId");
+2026-07-08 22:15:20.223 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Patients_NomPrenom" ON "Patients" ("Nom", "Prenom");
+2026-07-08 22:15:20.224 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_MedecinDate" ON "RendezVous" ("MedecinId", "DateHeure");
+2026-07-08 22:15:20.224 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_PatientDate" ON "RendezVous" ("PatientId", "DateHeure");
+2026-07-08 22:15:20.225 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20260708191505_InitialCreate', '9.0.0');
+2026-07-08 22:15:20.230 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+DELETE FROM "__EFMigrationsLock";
+2026-07-08 22:15:33.536 +03:00 [INF] Executed DbCommand (17ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
+2026-07-08 22:15:33.889 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Medecins" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Medecins" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "Specialite" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "Disponibilite" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:15:33.890 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Patients" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Patients" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "DateNaissance" TEXT NOT NULL,
+    "Genre" TEXT NOT NULL,
+    "Adresse" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "GroupeSanguin" TEXT NOT NULL,
+    "Allergies" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:15:33.891 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "DossiersMedicaux" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_DossiersMedicaux" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "AntecedentsMedicaux" TEXT NOT NULL,
+    "TraitementsEnCours" TEXT NOT NULL,
+    "AllergiesConnues" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateModification" TEXT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_DossiersMedicaux_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:33.891 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Hospitalisations" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Hospitalisations" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "DateEntree" TEXT NOT NULL,
+    "DateSortie" TEXT NULL,
+    "Motif" TEXT NOT NULL,
+    "Service" TEXT NOT NULL,
+    "MedecinTraitant" TEXT NOT NULL,
+    "Observations" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_Hospitalisations_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:33.892 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Ordonnances" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Ordonnances" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "Date" TEXT NOT NULL,
+    "Medicaments" TEXT NOT NULL,
+    "Posologie" TEXT NOT NULL,
+    "Duree" TEXT NOT NULL,
+    "Instructions" TEXT NOT NULL,
+    "DateExpiration" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    CONSTRAINT "CK_Ordonnance_Expiration" CHECK (DateExpiration > DateCreation),
+    CONSTRAINT "FK_Ordonnances_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_Ordonnances_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:33.893 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RendezVous" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RendezVous" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "DateHeure" TEXT NOT NULL,
+    "Motif" TEXT NOT NULL,
+    "Statut" TEXT NOT NULL,
+    "Notes" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateAnnulation" TEXT NULL,
+    "MotifAnnulation" TEXT NOT NULL,
+    CONSTRAINT "CK_RendezVous_Date" CHECK (DateHeure > CURRENT_TIMESTAMP),
+    CONSTRAINT "CK_RendezVous_Statut" CHECK (Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')),
+    CONSTRAINT "FK_RendezVous_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RendezVous_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:15:33.893 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_DossiersMedicaux_PatientId" ON "DossiersMedicaux" ("PatientId");
+2026-07-08 22:15:33.893 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Hospitalisations_PatientId" ON "Hospitalisations" ("PatientId");
+2026-07-08 22:15:33.894 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Medecins_NomPrenom" ON "Medecins" ("Nom", "Prenom");
+2026-07-08 22:15:33.894 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_MedecinId" ON "Ordonnances" ("MedecinId");
+2026-07-08 22:15:33.895 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_PatientId" ON "Ordonnances" ("PatientId");
+2026-07-08 22:15:33.895 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Patients_NomPrenom" ON "Patients" ("Nom", "Prenom");
+2026-07-08 22:15:33.896 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_MedecinDate" ON "RendezVous" ("MedecinId", "DateHeure");
+2026-07-08 22:15:33.896 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_PatientDate" ON "RendezVous" ("PatientId", "DateHeure");
+2026-07-08 22:15:33.990 +03:00 [INF] Now listening on: http://localhost:5000
+2026-07-08 22:15:33.993 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-07-08 22:15:33.994 +03:00 [INF] Hosting environment: Development
+2026-07-08 22:15:33.994 +03:00 [INF] Content root path: /home/nantenainarld/MedicalApp/MedicalApp.API
+2026-07-08 22:15:40.988 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - null null
+2026-07-08 22:15:41.047 +03:00 [WRN] Failed to determine the https port for redirect.
+2026-07-08 22:15:41.057 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:15:41.090 +03:00 [INF] Route matched with {action = "GetStats", controller = "Dashboard"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult] GetStats() on controller MedicalApp.API.Controllers.DashboardController (MedicalApp.API).
+2026-07-08 22:15:41.632 +03:00 [ERR] Failed executing DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "Patients" AS "p"
+WHERE "p"."EstActif"
+2026-07-08 22:15:41.670 +03:00 [ERR] An exception occurred while iterating over the results of a query for context type 'MedicalApp.API.Data.ApplicationDbContext'.
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+2026-07-08 22:15:41.680 +03:00 [ERR] Erreur lors de la récupération des statistiques
+Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 1: 'no such table: Patients'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteCommand.PrepareAndEnumerateStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteCommand.GetStatements()+MoveNext()
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.InitializeReaderAsync(AsyncEnumerator enumerator, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.Internal.SingleQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MedicalApp.API.Services.DashboardService.GetDashboardStatsAsync() in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/DashboardService.cs:line 26
+2026-07-08 22:15:41.689 +03:00 [ERR] Erreur lors de la récupération des statistiques
+System.ApplicationException: Impossible de récupérer les statistiques
+   at MedicalApp.API.Services.DashboardService.GetDashboardStatsAsync() in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/DashboardService.cs:line 61
+   at MedicalApp.API.Controllers.DashboardController.GetStats() in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/DashboardController.cs:line 27
+2026-07-08 22:15:41.703 +03:00 [INF] Executing ObjectResult, writing value of type 'System.String'.
+2026-07-08 22:15:41.713 +03:00 [INF] Executed action MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API) in 616.6791ms
+2026-07-08 22:15:41.715 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:15:41.727 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - 500 null text/plain; charset=utf-8 741.3404ms
+2026-07-08 22:16:08.541 +03:00 [INF] Application is shutting down...
+2026-07-08 22:16:56.864 +03:00 [INF] Executed DbCommand (193ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+PRAGMA journal_mode = 'wal';
+2026-07-08 22:16:57.289 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Medecins" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Medecins" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "Specialite" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "Disponibilite" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:16:57.291 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Patients" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Patients" PRIMARY KEY AUTOINCREMENT,
+    "Nom" TEXT NOT NULL,
+    "Prenom" TEXT NOT NULL,
+    "DateNaissance" TEXT NOT NULL,
+    "Genre" TEXT NOT NULL,
+    "Adresse" TEXT NOT NULL,
+    "Telephone" TEXT NOT NULL,
+    "Email" TEXT NOT NULL,
+    "GroupeSanguin" TEXT NOT NULL,
+    "Allergies" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL
+);
+2026-07-08 22:16:57.293 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "DossiersMedicaux" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_DossiersMedicaux" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "AntecedentsMedicaux" TEXT NOT NULL,
+    "TraitementsEnCours" TEXT NOT NULL,
+    "AllergiesConnues" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateModification" TEXT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_DossiersMedicaux_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:16:57.295 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Hospitalisations" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Hospitalisations" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "DateEntree" TEXT NOT NULL,
+    "DateSortie" TEXT NULL,
+    "Motif" TEXT NOT NULL,
+    "Service" TEXT NOT NULL,
+    "MedecinTraitant" TEXT NOT NULL,
+    "Observations" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "EstActif" INTEGER NOT NULL,
+    CONSTRAINT "FK_Hospitalisations_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:16:57.297 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "Ordonnances" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Ordonnances" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "Date" TEXT NOT NULL,
+    "Medicaments" TEXT NOT NULL,
+    "Posologie" TEXT NOT NULL,
+    "Duree" TEXT NOT NULL,
+    "Instructions" TEXT NOT NULL,
+    "DateExpiration" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    CONSTRAINT "CK_Ordonnance_Expiration" CHECK (DateExpiration > DateCreation),
+    CONSTRAINT "FK_Ordonnances_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_Ordonnances_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:16:57.298 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE "RendezVous" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_RendezVous" PRIMARY KEY AUTOINCREMENT,
+    "PatientId" INTEGER NOT NULL,
+    "MedecinId" INTEGER NOT NULL,
+    "DateHeure" TEXT NOT NULL,
+    "Motif" TEXT NOT NULL,
+    "Statut" TEXT NOT NULL,
+    "Notes" TEXT NOT NULL,
+    "DateCreation" TEXT NOT NULL,
+    "DateAnnulation" TEXT NULL,
+    "MotifAnnulation" TEXT NOT NULL,
+    CONSTRAINT "CK_RendezVous_Date" CHECK (DateHeure > CURRENT_TIMESTAMP),
+    CONSTRAINT "CK_RendezVous_Statut" CHECK (Statut IN ('Planifié', 'Confirmé', 'Annulé', 'Terminé')),
+    CONSTRAINT "FK_RendezVous_Medecins_MedecinId" FOREIGN KEY ("MedecinId") REFERENCES "Medecins" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_RendezVous_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id") ON DELETE CASCADE
+);
+2026-07-08 22:16:57.300 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX "IX_DossiersMedicaux_PatientId" ON "DossiersMedicaux" ("PatientId");
+2026-07-08 22:16:57.300 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Hospitalisations_PatientId" ON "Hospitalisations" ("PatientId");
+2026-07-08 22:16:57.302 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Medecins_NomPrenom" ON "Medecins" ("Nom", "Prenom");
+2026-07-08 22:16:57.303 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_MedecinId" ON "Ordonnances" ("MedecinId");
+2026-07-08 22:16:57.305 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Ordonnances_PatientId" ON "Ordonnances" ("PatientId");
+2026-07-08 22:16:57.306 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_Patients_NomPrenom" ON "Patients" ("Nom", "Prenom");
+2026-07-08 22:16:57.308 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_MedecinDate" ON "RendezVous" ("MedecinId", "DateHeure");
+2026-07-08 22:16:57.309 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX "IX_RendezVous_PatientDate" ON "RendezVous" ("PatientId", "DateHeure");
+2026-07-08 22:16:57.700 +03:00 [INF] Now listening on: http://localhost:5000
+2026-07-08 22:16:57.705 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-07-08 22:16:57.706 +03:00 [INF] Hosting environment: Development
+2026-07-08 22:16:57.706 +03:00 [INF] Content root path: /home/nantenainarld/MedicalApp/MedicalApp.API
+2026-07-08 22:17:02.772 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - null null
+2026-07-08 22:17:02.832 +03:00 [WRN] Failed to determine the https port for redirect.
+2026-07-08 22:17:02.840 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:17:02.872 +03:00 [INF] Route matched with {action = "GetStats", controller = "Dashboard"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult] GetStats() on controller MedicalApp.API.Controllers.DashboardController (MedicalApp.API).
+2026-07-08 22:17:03.420 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "Patients" AS "p"
+WHERE "p"."EstActif"
+2026-07-08 22:17:03.445 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "Medecins" AS "m"
+WHERE "m"."EstActif"
+2026-07-08 22:17:03.452 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "RendezVous" AS "r"
+2026-07-08 22:17:03.457 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "Hospitalisations" AS "h"
+WHERE "h"."EstActif"
+2026-07-08 22:17:03.520 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[@__today_0='?' (DbType = DateTime)], CommandType='"Text"', CommandTimeout='30']
+SELECT COUNT(*)
+FROM "RendezVous" AS "r"
+WHERE rtrim(rtrim(strftime('%Y-%m-%d %H:%M:%f', "r"."DateHeure", 'start of day'), '0'), '.') = @__today_0 AND "r"."Statut" <> 'Annulé'
+2026-07-08 22:17:03.580 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT "r"."Statut" AS "name", COUNT(*) AS "value"
+FROM "RendezVous" AS "r"
+GROUP BY "r"."Statut"
+2026-07-08 22:17:03.626 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT "r0"."Key" AS "date", COUNT(*) AS "count"
+FROM (
+    SELECT rtrim(rtrim(strftime('%Y-%m-%d %H:%M:%f', "r"."DateHeure", 'start of day'), '0'), '.') AS "Key"
+    FROM "RendezVous" AS "r"
+    WHERE "r"."DateHeure" >= rtrim(rtrim(strftime('%Y-%m-%d %H:%M:%f', 'now', CAST(-30.0 AS TEXT) || ' days'), '0'), '.')
+) AS "r0"
+GROUP BY "r0"."Key"
+ORDER BY "r0"."Key"
+2026-07-08 22:17:03.638 +03:00 [INF] Executing OkObjectResult, writing value of type '<>f__AnonymousType13`7[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Collections.Generic.List`1[[<>f__AnonymousType11`2[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], MedicalApp.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Collections.Generic.List`1[[<>f__AnonymousType12`2[[System.DateTime, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], MedicalApp.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]'.
+2026-07-08 22:17:03.733 +03:00 [INF] Executed action MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API) in 853.8368ms
+2026-07-08 22:17:03.733 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.DashboardController.GetStats (MedicalApp.API)'
+2026-07-08 22:17:03.745 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/dashboard/stats - 200 null application/json; charset=utf-8 976.9808ms
+2026-07-08 22:17:24.443 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/patients - application/json 265
+2026-07-08 22:17:24.458 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.PatientsController.CreatePatient (MedicalApp.API)'
+2026-07-08 22:17:24.499 +03:00 [INF] Route matched with {action = "CreatePatient", controller = "Patients"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.PatientDTO]] CreatePatient(MedicalApp.API.DTOs.PatientCreateDTO) on controller MedicalApp.API.Controllers.PatientsController (MedicalApp.API).
+2026-07-08 22:17:24.918 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__patientDTO_Email_0='?' (Size = 21)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Email" = @__patientDTO_Email_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:17:24.927 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__patientDTO_Telephone_0='?' (Size = 10)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Telephone" = @__patientDTO_Telephone_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:17:25.222 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[@p0='?' (Size = 16), @p1='?' (Size = 6), @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (Size = 21), @p5='?' (DbType = Boolean), @p6='?' (Size = 8), @p7='?' (Size = 2), @p8='?' (Size = 6), @p9='?' (Size = 4), @p10='?' (Size = 10)], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Patients" ("Adresse", "Allergies", "DateCreation", "DateNaissance", "Email", "EstActif", "Genre", "GroupeSanguin", "Nom", "Prenom", "Telephone")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10)
+RETURNING "Id";
+2026-07-08 22:17:25.868 +03:00 [ERR] Failed executing DbCommand (2ms) [Parameters=[@p0='?', @p1='?', @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (DbType = Boolean), @p5='?' (DbType = Int32), @p6='?'], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "DossiersMedicaux" ("AllergiesConnues", "AntecedentsMedicaux", "DateCreation", "DateModification", "EstActif", "PatientId", "TraitementsEnCours")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+RETURNING "Id";
+2026-07-08 22:17:25.888 +03:00 [ERR] An exception occurred in the database while saving changes for context type 'MedicalApp.API.Data.ApplicationDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+2026-07-08 22:17:25.892 +03:00 [ERR] Erreur lors de la création du patient
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at MedicalApp.API.Services.PatientService.CreatePatientAsync(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/PatientService.cs:line 111
+2026-07-08 22:17:25.899 +03:00 [ERR] Erreur lors de la création du patient
+System.ApplicationException: Impossible de créer le patient
+   at MedicalApp.API.Services.PatientService.CreatePatientAsync(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/PatientService.cs:line 124
+   at MedicalApp.API.Controllers.PatientsController.CreatePatient(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/PatientControllers.cs:line 62
+2026-07-08 22:17:25.900 +03:00 [INF] Executing ObjectResult, writing value of type 'System.String'.
+2026-07-08 22:17:25.901 +03:00 [INF] Executed action MedicalApp.API.Controllers.PatientsController.CreatePatient (MedicalApp.API) in 1402.0254ms
+2026-07-08 22:17:25.902 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.PatientsController.CreatePatient (MedicalApp.API)'
+2026-07-08 22:17:25.902 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/patients - 500 null text/plain; charset=utf-8 1459.4311ms
+2026-07-08 22:17:25.917 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/patients - application/json 277
+2026-07-08 22:17:25.919 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.PatientsController.CreatePatient (MedicalApp.API)'
+2026-07-08 22:17:25.920 +03:00 [INF] Route matched with {action = "CreatePatient", controller = "Patients"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.PatientDTO]] CreatePatient(MedicalApp.API.DTOs.PatientCreateDTO) on controller MedicalApp.API.Controllers.PatientsController (MedicalApp.API).
+2026-07-08 22:17:25.933 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__patientDTO_Email_0='?' (Size = 22)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Email" = @__patientDTO_Email_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:17:25.935 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__patientDTO_Telephone_0='?' (Size = 10)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Telephone" = @__patientDTO_Telephone_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:17:25.939 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 20), @p1='?' (Size = 11), @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (Size = 22), @p5='?' (DbType = Boolean), @p6='?' (Size = 7), @p7='?' (Size = 2), @p8='?' (Size = 6), @p9='?' (Size = 5), @p10='?' (Size = 10)], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "Patients" ("Adresse", "Allergies", "DateCreation", "DateNaissance", "Email", "EstActif", "Genre", "GroupeSanguin", "Nom", "Prenom", "Telephone")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10)
+RETURNING "Id";
+2026-07-08 22:17:25.981 +03:00 [ERR] Failed executing DbCommand (0ms) [Parameters=[@p0='?', @p1='?', @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (DbType = Boolean), @p5='?' (DbType = Int32), @p6='?'], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "DossiersMedicaux" ("AllergiesConnues", "AntecedentsMedicaux", "DateCreation", "DateModification", "EstActif", "PatientId", "TraitementsEnCours")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+RETURNING "Id";
+2026-07-08 22:17:25.983 +03:00 [ERR] An exception occurred in the database while saving changes for context type 'MedicalApp.API.Data.ApplicationDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+2026-07-08 22:17:25.988 +03:00 [ERR] Erreur lors de la création du patient
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at MedicalApp.API.Services.PatientService.CreatePatientAsync(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/PatientService.cs:line 111
+2026-07-08 22:17:25.992 +03:00 [ERR] Erreur lors de la création du patient
+System.ApplicationException: Impossible de créer le patient
+   at MedicalApp.API.Services.PatientService.CreatePatientAsync(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/PatientService.cs:line 124
+   at MedicalApp.API.Controllers.PatientsController.CreatePatient(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/PatientControllers.cs:line 62
+2026-07-08 22:17:25.993 +03:00 [INF] Executing ObjectResult, writing value of type 'System.String'.
+2026-07-08 22:17:25.993 +03:00 [INF] Executed action MedicalApp.API.Controllers.PatientsController.CreatePatient (MedicalApp.API) in 73.133ms
+2026-07-08 22:17:25.994 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.PatientsController.CreatePatient (MedicalApp.API)'
+2026-07-08 22:17:25.994 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/patients - 500 null text/plain; charset=utf-8 77.3023ms
+2026-07-08 22:17:26.007 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/medecins - application/json 192
+2026-07-08 22:17:26.009 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/medecins - 404 0 null 2.163ms
+2026-07-08 22:17:26.010 +03:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: POST http://localhost:5000/api/medecins, Response status code: 404
+2026-07-08 22:17:26.023 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/medecins - application/json 191
+2026-07-08 22:17:26.023 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/medecins - 404 0 null 0.7344ms
+2026-07-08 22:17:26.024 +03:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: POST http://localhost:5000/api/medecins, Response status code: 404
+2026-07-08 22:17:26.039 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/rendezvous - application/json 166
+2026-07-08 22:17:26.040 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:17:26.051 +03:00 [INF] Route matched with {action = "CreateRendezVous", controller = "RendezVous"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.RendezVousDTO]] CreateRendezVous(MedicalApp.API.DTOs.RendezVousCreateDTO) on controller MedicalApp.API.Controllers.RendezVousController (MedicalApp.API).
+2026-07-08 22:17:26.075 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_PatientId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Id" = @__rendezVousDTO_PatientId_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:17:26.091 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_MedecinId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "m"."Id", "m"."DateCreation", "m"."Disponibilite", "m"."Email", "m"."EstActif", "m"."Nom", "m"."Prenom", "m"."Specialite", "m"."Telephone"
+FROM "Medecins" AS "m"
+WHERE "m"."Id" = @__rendezVousDTO_MedecinId_0 AND "m"."EstActif"
+LIMIT 1
+2026-07-08 22:17:26.092 +03:00 [INF] Executing BadRequestObjectResult, writing value of type '<>f__AnonymousType1`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]'.
+2026-07-08 22:17:26.095 +03:00 [INF] Executed action MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API) in 43.0923ms
+2026-07-08 22:17:26.095 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:17:26.095 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/rendezvous - 400 null application/json; charset=utf-8 56.1107ms
+2026-07-08 22:17:26.108 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/rendezvous - application/json 173
+2026-07-08 22:17:26.109 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:17:26.109 +03:00 [INF] Route matched with {action = "CreateRendezVous", controller = "RendezVous"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.RendezVousDTO]] CreateRendezVous(MedicalApp.API.DTOs.RendezVousCreateDTO) on controller MedicalApp.API.Controllers.RendezVousController (MedicalApp.API).
+2026-07-08 22:17:26.112 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_PatientId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Id" = @__rendezVousDTO_PatientId_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:17:26.113 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_MedecinId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "m"."Id", "m"."DateCreation", "m"."Disponibilite", "m"."Email", "m"."EstActif", "m"."Nom", "m"."Prenom", "m"."Specialite", "m"."Telephone"
+FROM "Medecins" AS "m"
+WHERE "m"."Id" = @__rendezVousDTO_MedecinId_0 AND "m"."EstActif"
+LIMIT 1
+2026-07-08 22:17:26.114 +03:00 [INF] Executing BadRequestObjectResult, writing value of type '<>f__AnonymousType1`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]'.
+2026-07-08 22:17:26.115 +03:00 [INF] Executed action MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API) in 5.3845ms
+2026-07-08 22:17:26.115 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:17:26.115 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/rendezvous - 400 null application/json; charset=utf-8 6.9312ms
+2026-07-08 22:17:44.491 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/patients - null null
+2026-07-08 22:17:44.492 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.PatientsController.GetAllPatients (MedicalApp.API)'
+2026-07-08 22:17:44.508 +03:00 [INF] Route matched with {action = "GetAllPatients", controller = "Patients"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[System.Collections.Generic.IEnumerable`1[MedicalApp.API.DTOs.PatientDTO]]] GetAllPatients() on controller MedicalApp.API.Controllers.PatientsController (MedicalApp.API).
+2026-07-08 22:17:44.534 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."EstActif"
+ORDER BY "p"."DateCreation" DESC
+2026-07-08 22:17:44.562 +03:00 [INF] Executing OkObjectResult, writing value of type 'System.Collections.Generic.List`1[[MedicalApp.API.DTOs.PatientDTO, MedicalApp.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]'.
+2026-07-08 22:17:44.579 +03:00 [INF] Executed action MedicalApp.API.Controllers.PatientsController.GetAllPatients (MedicalApp.API) in 70.8758ms
+2026-07-08 22:17:44.580 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.PatientsController.GetAllPatients (MedicalApp.API)'
+2026-07-08 22:17:44.580 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/patients - 200 null application/json; charset=utf-8 88.9705ms
+2026-07-08 22:17:44.597 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/medecins - null null
+2026-07-08 22:17:44.597 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/medecins - 404 0 null 0.5263ms
+2026-07-08 22:17:44.598 +03:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET http://localhost:5000/api/medecins, Response status code: 404
+2026-07-08 22:18:03.188 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/medecins - application/json 192
+2026-07-08 22:18:03.192 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/medecins - 404 0 null 3.9015ms
+2026-07-08 22:18:03.198 +03:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: POST http://localhost:5000/api/medecins, Response status code: 404
+2026-07-08 22:18:04.889 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/medecins - application/json 191
+2026-07-08 22:18:04.890 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/medecins - 404 0 null 0.9153ms
+2026-07-08 22:18:04.892 +03:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: POST http://localhost:5000/api/medecins, Response status code: 404
+2026-07-08 22:18:06.699 +03:00 [INF] Request starting HTTP/1.1 GET http://localhost:5000/api/medecins - null null
+2026-07-08 22:18:06.700 +03:00 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/medecins - 404 0 null 0.8417ms
+2026-07-08 22:18:06.700 +03:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET http://localhost:5000/api/medecins, Response status code: 404
+2026-07-08 22:18:14.264 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/rendezvous - application/json 165
+2026-07-08 22:18:14.265 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:18:14.266 +03:00 [INF] Route matched with {action = "CreateRendezVous", controller = "RendezVous"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.RendezVousDTO]] CreateRendezVous(MedicalApp.API.DTOs.RendezVousCreateDTO) on controller MedicalApp.API.Controllers.RendezVousController (MedicalApp.API).
+2026-07-08 22:18:14.275 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_PatientId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Id" = @__rendezVousDTO_PatientId_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:18:14.279 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_MedecinId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "m"."Id", "m"."DateCreation", "m"."Disponibilite", "m"."Email", "m"."EstActif", "m"."Nom", "m"."Prenom", "m"."Specialite", "m"."Telephone"
+FROM "Medecins" AS "m"
+WHERE "m"."Id" = @__rendezVousDTO_MedecinId_0 AND "m"."EstActif"
+LIMIT 1
+2026-07-08 22:18:14.279 +03:00 [INF] Executing BadRequestObjectResult, writing value of type '<>f__AnonymousType1`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]'.
+2026-07-08 22:18:14.280 +03:00 [INF] Executed action MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API) in 10.1686ms
+2026-07-08 22:18:14.280 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:18:14.281 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/rendezvous - 400 null application/json; charset=utf-8 16.2019ms
+2026-07-08 22:18:14.292 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/rendezvous - application/json 171
+2026-07-08 22:18:14.293 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:18:14.293 +03:00 [INF] Route matched with {action = "CreateRendezVous", controller = "RendezVous"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.RendezVousDTO]] CreateRendezVous(MedicalApp.API.DTOs.RendezVousCreateDTO) on controller MedicalApp.API.Controllers.RendezVousController (MedicalApp.API).
+2026-07-08 22:18:14.295 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_PatientId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Id" = @__rendezVousDTO_PatientId_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:18:14.295 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_MedecinId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "m"."Id", "m"."DateCreation", "m"."Disponibilite", "m"."Email", "m"."EstActif", "m"."Nom", "m"."Prenom", "m"."Specialite", "m"."Telephone"
+FROM "Medecins" AS "m"
+WHERE "m"."Id" = @__rendezVousDTO_MedecinId_0 AND "m"."EstActif"
+LIMIT 1
+2026-07-08 22:18:14.296 +03:00 [INF] Executing BadRequestObjectResult, writing value of type '<>f__AnonymousType1`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]'.
+2026-07-08 22:18:14.296 +03:00 [INF] Executed action MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API) in 3.1801ms
+2026-07-08 22:18:14.297 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:18:14.297 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/rendezvous - 400 null application/json; charset=utf-8 4.8324ms
+2026-07-08 22:18:14.349 +03:00 [INF] Request starting HTTP/1.1 POST http://localhost:5000/api/rendezvous - application/json 147
+2026-07-08 22:18:14.350 +03:00 [INF] Executing endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:18:14.350 +03:00 [INF] Route matched with {action = "CreateRendezVous", controller = "RendezVous"}. Executing controller action with signature System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Mvc.ActionResult`1[MedicalApp.API.DTOs.RendezVousDTO]] CreateRendezVous(MedicalApp.API.DTOs.RendezVousCreateDTO) on controller MedicalApp.API.Controllers.RendezVousController (MedicalApp.API).
+2026-07-08 22:18:14.353 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_PatientId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "p"."Id", "p"."Adresse", "p"."Allergies", "p"."DateCreation", "p"."DateNaissance", "p"."Email", "p"."EstActif", "p"."Genre", "p"."GroupeSanguin", "p"."Nom", "p"."Prenom", "p"."Telephone"
+FROM "Patients" AS "p"
+WHERE "p"."Id" = @__rendezVousDTO_PatientId_0 AND "p"."EstActif"
+LIMIT 1
+2026-07-08 22:18:14.354 +03:00 [INF] Executed DbCommand (0ms) [Parameters=[@__rendezVousDTO_MedecinId_0='?' (DbType = Int32)], CommandType='"Text"', CommandTimeout='30']
+SELECT "m"."Id", "m"."DateCreation", "m"."Disponibilite", "m"."Email", "m"."EstActif", "m"."Nom", "m"."Prenom", "m"."Specialite", "m"."Telephone"
+FROM "Medecins" AS "m"
+WHERE "m"."Id" = @__rendezVousDTO_MedecinId_0 AND "m"."EstActif"
+LIMIT 1
+2026-07-08 22:18:14.355 +03:00 [INF] Executing BadRequestObjectResult, writing value of type '<>f__AnonymousType1`1[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]'.
+2026-07-08 22:18:14.355 +03:00 [INF] Executed action MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API) in 5.3503ms
+2026-07-08 22:18:14.356 +03:00 [INF] Executed endpoint 'MedicalApp.API.Controllers.RendezVousController.CreateRendezVous (MedicalApp.API)'
+2026-07-08 22:18:14.356 +03:00 [INF] Request finished HTTP/1.1 POST http://localhost:5000/api/rendezvous - 400 null application/json; charset=utf-8 6.9673ms
+2026-07-08 22:22:33.438 +03:00 [INF] Application is shutting down...
+ {ca2ba296-2203-4a87-84e2-b0c7c652dbfd} may be persisted to storage in unencrypted form.
+2026-07-08 22:22:02.253 +03:00 [ERR] Hosting failed to start
+System.IO.IOException: Failed to bind to address http://127.0.0.1:5000: address already in use.
+ ---> Microsoft.AspNetCore.Connections.AddressInUseException: Address already in use
+ ---> System.Net.Sockets.SocketException (98): Address already in use
+   at System.Net.Sockets.Socket.UpdateStatusAfterSocketErrorAndThrowException(SocketError error, Boolean disconnectOnFailure, String callerName)
+   at System.Net.Sockets.Socket.DoBind(EndPoint endPointSnapshot, SocketAddress socketAddress)
+   at System.Net.Sockets.Socket.Bind(EndPoint localEP)
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions.CreateDefaultBoundListenSocket(EndPoint endpoint)
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketConnectionListener.Bind()
+   --- End of inner exception stack trace ---
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketConnectionListener.Bind()
+   at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportFactory.BindAsync(EndPoint endpoint, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.TransportManager.BindAsync(EndPoint endPoint, ConnectionDelegate connectionDelegate, EndpointConfig endpointConfig, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerImpl.<>c__DisplayClass28_0`1.<<StartAsync>g__OnBind|0>d.MoveNext()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.AddressBinder.BindEndpointAsync(ListenOptions endpoint, AddressBindContext context, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.AddressBinder.BindEndpointAsync(ListenOptions endpoint, AddressBindContext context, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.LocalhostListenOptions.BindAsync(AddressBindContext context, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.AddressBinder.AddressesStrategy.BindAsync(AddressBindContext context, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerImpl.BindAsync(CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerImpl.StartAsync[TContext](IHttpApplication`1 application, CancellationToken cancellationToken)
+   at Microsoft.AspNetCore.Hosting.GenericWebHostService.StartAsync(CancellationToken cancellationToken)
+   at Microsoft.Extensions.Hosting.Internal.Host.<StartAsync>b__14_1(IHostedService service, CancellationToken token)
+   at Microsoft.Extensions.Hosting.Internal.Host.ForeachService[T](IEnumerable`1 services, CancellationToken token, Boolean concurrent, Boolean abortOnFirstException, List`1 exceptions, Func`3 operation)
+2026-07-08 22:23:29.831 +03:00 [WRN] Failed to determine the https port for redirect.
+2026-07-08 22:24:39.466 +03:00 [ERR] Failed executing DbCommand (1ms) [Parameters=[@p0='?', @p1='?', @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (DbType = Boolean), @p5='?' (DbType = Int32), @p6='?'], CommandType='"Text"', CommandTimeout='30']
+INSERT INTO "DossiersMedicaux" ("AllergiesConnues", "AntecedentsMedicaux", "DateCreation", "DateModification", "EstActif", "PatientId", "TraitementsEnCours")
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+RETURNING "Id";
+2026-07-08 22:24:39.498 +03:00 [ERR] An exception occurred in the database while saving changes for context type 'MedicalApp.API.Data.ApplicationDbContext'.
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+2026-07-08 22:24:39.504 +03:00 [ERR] Erreur lors de la création du patient
+Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
+ ---> Microsoft.Data.Sqlite.SqliteException (0x80004005): SQLite Error 19: 'NOT NULL constraint failed: DossiersMedicaux.AntecedentsMedicaux'.
+   at Microsoft.Data.Sqlite.SqliteException.ThrowExceptionForRC(Int32 rc, sqlite3 db)
+   at Microsoft.Data.Sqlite.SqliteDataReader.NextResult()
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReader(CommandBehavior behavior)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.Data.Sqlite.SqliteCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+   at MedicalApp.API.Services.PatientService.CreatePatientAsync(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/PatientService.cs:line 111
+2026-07-08 22:24:39.511 +03:00 [ERR] Erreur lors de la création du patient
+System.ApplicationException: Impossible de créer le patient
+   at MedicalApp.API.Services.PatientService.CreatePatientAsync(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/PatientService.cs:line 124
+   at MedicalApp.API.Controllers.PatientsController.CreatePatient(PatientCreateDTO patientDTO) in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/PatientControllers.cs:line 62
+2026-07-08 22:25:58.618 +03:00 [WRN] Failed to determine the https port for redirect.
+2026-07-08 22:25:59.919 +03:00 [INF] Patient créé avec succès : Dupont Jean
+2026-07-08 22:54:03.724 +03:00 [INF] Patient créé avec succès : Nantenaina Clark
+2026-07-08 22:54:27.116 +03:00 [INF] Patient mis à jour : Nantenaina Clark
+2026-07-08 22:57:09.282 +03:00 [INF] Patient créé avec succès : asasa sasasa
+2026-07-08 23:08:24.735 +03:00 [ERR] An unhandled exception has occurred while executing the request.
+System.InvalidOperationException: Unable to resolve service for type 'MedicalApp.API.Services.IHospitalisationService' while attempting to activate 'MedicalApp.API.Controllers.HospitalisationsController'.
+   at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.ThrowHelperUnableToResolveService(Type type, Type requiredBy)
+   at lambda_method106(Closure, IServiceProvider, Object[])
+   at Microsoft.AspNetCore.Mvc.Controllers.ControllerFactoryProvider.<>c__DisplayClass6_0.<CreateControllerFactory>g__CreateController|0(ControllerContext controllerContext)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2026-07-08 23:08:24.843 +03:00 [ERR] An unhandled exception has occurred while executing the request.
+System.InvalidOperationException: Unable to resolve service for type 'MedicalApp.API.Services.IHospitalisationService' while attempting to activate 'MedicalApp.API.Controllers.HospitalisationsController'.
+   at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.ThrowHelperUnableToResolveService(Type type, Type requiredBy)
+   at lambda_method106(Closure, IServiceProvider, Object[])
+   at Microsoft.AspNetCore.Mvc.Controllers.ControllerFactoryProvider.<>c__DisplayClass6_0.<CreateControllerFactory>g__CreateController|0(ControllerContext controllerContext)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2026-07-08 23:11:59.614 +03:00 [INF] Patient créé avec succès : Dupont Jean
+2026-07-08 23:14:23.107 +03:00 [ERR] An unhandled exception has occurred while executing the request.
+System.InvalidOperationException: Unable to resolve service for type 'MedicalApp.API.Services.IMedecinService' while attempting to activate 'MedicalApp.API.Controllers.MedecinsController'.
+   at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.ThrowHelperUnableToResolveService(Type type, Type requiredBy)
+   at lambda_method117(Closure, IServiceProvider, Object[])
+   at Microsoft.AspNetCore.Mvc.Controllers.ControllerFactoryProvider.<>c__DisplayClass6_0.<CreateControllerFactory>g__CreateController|0(ControllerContext controllerContext)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2026-07-08 23:14:23.236 +03:00 [ERR] An unhandled exception has occurred while executing the request.
+System.InvalidOperationException: Unable to resolve service for type 'MedicalApp.API.Services.IMedecinService' while attempting to activate 'MedicalApp.API.Controllers.MedecinsController'.
+   at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.ThrowHelperUnableToResolveService(Type type, Type requiredBy)
+   at lambda_method125(Closure, IServiceProvider, Object[])
+   at Microsoft.AspNetCore.Mvc.Controllers.ControllerFactoryProvider.<>c__DisplayClass6_0.<CreateControllerFactory>g__CreateController|0(ControllerContext controllerContext)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2026-07-08 23:14:23.277 +03:00 [ERR] An unhandled exception has occurred while executing the request.
+System.InvalidOperationException: Unable to resolve service for type 'MedicalApp.API.Services.IMedecinService' while attempting to activate 'MedicalApp.API.Controllers.MedecinsController'.
+   at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.ThrowHelperUnableToResolveService(Type type, Type requiredBy)
+   at lambda_method133(Closure, IServiceProvider, Object[])
+   at Microsoft.AspNetCore.Mvc.Controllers.ControllerFactoryProvider.<>c__DisplayClass6_0.<CreateControllerFactory>g__CreateController|0(ControllerContext controllerContext)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)
+2026-07-08 23:15:54.943 +03:00 [ERR] Erreur lors de la création du médecin
+AutoMapper.AutoMapperMappingException: Missing type map configuration or unsupported mapping.
+
+Mapping types:
+MedecinCreateDTO -> Medecin
+MedicalApp.API.DTOs.MedecinCreateDTO -> MedicalApp.API.Models.Medecin
+   at lambda_method133(Closure, Object, Medecin, ResolutionContext)
+   at MedicalApp.API.Services.MedecinService.CreateMedecinAsync(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/MedecinService.cs:line 83
+2026-07-08 23:15:55.053 +03:00 [ERR] Erreur lors de la création du médecin
+System.ApplicationException: Erreur serveur lors de la création
+   at MedicalApp.API.Services.MedecinService.CreateMedecinAsync(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/MedecinService.cs:line 101
+   at MedicalApp.API.Controllers.MedecinsController.Create(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/MedecinsController.cs:line 79
+2026-07-08 23:16:08.332 +03:00 [ERR] Erreur lors de la création du médecin
+AutoMapper.AutoMapperMappingException: Missing type map configuration or unsupported mapping.
+
+Mapping types:
+MedecinCreateDTO -> Medecin
+MedicalApp.API.DTOs.MedecinCreateDTO -> MedicalApp.API.Models.Medecin
+   at lambda_method133(Closure, Object, Medecin, ResolutionContext)
+   at MedicalApp.API.Services.MedecinService.CreateMedecinAsync(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/MedecinService.cs:line 83
+2026-07-08 23:16:08.334 +03:00 [ERR] Erreur lors de la création du médecin
+System.ApplicationException: Erreur serveur lors de la création
+   at MedicalApp.API.Services.MedecinService.CreateMedecinAsync(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/MedecinService.cs:line 101
+   at MedicalApp.API.Controllers.MedecinsController.Create(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/MedecinsController.cs:line 79
+2026-07-08 23:16:18.247 +03:00 [ERR] Erreur lors de la création du médecin
+AutoMapper.AutoMapperMappingException: Missing type map configuration or unsupported mapping.
+
+Mapping types:
+MedecinCreateDTO -> Medecin
+MedicalApp.API.DTOs.MedecinCreateDTO -> MedicalApp.API.Models.Medecin
+   at lambda_method133(Closure, Object, Medecin, ResolutionContext)
+   at MedicalApp.API.Services.MedecinService.CreateMedecinAsync(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/MedecinService.cs:line 83
+2026-07-08 23:16:18.248 +03:00 [ERR] Erreur lors de la création du médecin
+System.ApplicationException: Erreur serveur lors de la création
+   at MedicalApp.API.Services.MedecinService.CreateMedecinAsync(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Services/MedecinService.cs:line 101
+   at MedicalApp.API.Controllers.MedecinsController.Create(MedecinCreateDTO dto) in /home/nantenainarld/MedicalApp/MedicalApp.API/Controllers/MedecinsController.cs:line 79
+2026-07-08 23:18:46.351 +03:00 [INF] Médecin créé : Dr. Martin Sophie

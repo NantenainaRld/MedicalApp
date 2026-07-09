@@ -4,6 +4,7 @@ using MedicalApp.API.Data;
 using MedicalApp.API.DTOs;
 using MedicalApp.API.Models;
 using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,7 +41,7 @@ namespace MedicalApp.API.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la récupération des patients");
-                throw new ApplicationException("Impossible de récupérer la liste des patients");
+                throw new ApplicationException("Erreur serveur lors de la récupération des patients");
             }
         }
 
@@ -54,8 +55,7 @@ namespace MedicalApp.API.Services
                 
                 if (patient == null)
                 {
-                    _logger.LogWarning($"Patient avec ID {id} non trouvé");
-                    throw new KeyNotFoundException($"Patient avec ID {id} non trouvé");
+                    throw new KeyNotFoundException($"Patient avec l'ID {id} non trouvé");
                 }
                 
                 return _mapper.Map<PatientDTO>(patient);
@@ -67,7 +67,7 @@ namespace MedicalApp.API.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la récupération du patient {id}");
-                throw new ApplicationException($"Impossible de récupérer le patient {id}");
+                throw new ApplicationException("Erreur serveur lors de la récupération du patient");
             }
         }
 
@@ -75,22 +75,41 @@ namespace MedicalApp.API.Services
         {
             try
             {
-                // Vérifier si le patient existe déjà
+                // Validation des champs obligatoires
+                if (string.IsNullOrWhiteSpace(patientDTO.Nom))
+                    throw new ArgumentException("Le nom est obligatoire");
+                
+                if (string.IsNullOrWhiteSpace(patientDTO.Prenom))
+                    throw new ArgumentException("Le prénom est obligatoire");
+                
+                if (string.IsNullOrWhiteSpace(patientDTO.Telephone))
+                    throw new ArgumentException("Le téléphone est obligatoire");
+                
+                if (string.IsNullOrWhiteSpace(patientDTO.Email))
+                    throw new ArgumentException("L'email est obligatoire");
+                
+                if (!IsValidEmail(patientDTO.Email))
+                    throw new ArgumentException("Format d'email invalide. Exemple: nom@domaine.com");
+
+                if (patientDTO.DateNaissance > DateTime.UtcNow.AddYears(-1))
+                    throw new ArgumentException("La date de naissance doit être antérieure à un an");
+
+                // Vérifier si l'email existe déjà
                 var existingPatient = await _context.Patients
                     .FirstOrDefaultAsync(p => p.Email == patientDTO.Email && p.EstActif);
                 
                 if (existingPatient != null)
                 {
-                    throw new InvalidOperationException("Un patient avec cet email existe déjà");
+                    throw new InvalidOperationException($"Un patient avec l'email '{patientDTO.Email}' existe déjà");
                 }
 
-                // Vérifier le téléphone unique
+                // Vérifier si le téléphone existe déjà
                 existingPatient = await _context.Patients
                     .FirstOrDefaultAsync(p => p.Telephone == patientDTO.Telephone && p.EstActif);
                 
                 if (existingPatient != null)
                 {
-                    throw new InvalidOperationException("Un patient avec ce téléphone existe déjà");
+                    throw new InvalidOperationException($"Un patient avec le téléphone '{patientDTO.Telephone}' existe déjà");
                 }
 
                 var patient = _mapper.Map<Patient>(patientDTO);
@@ -103,6 +122,9 @@ namespace MedicalApp.API.Services
                 var dossierMedical = new DossierMedical
                 {
                     PatientId = patient.Id,
+                    AntecedentsMedicaux = "Aucun antécédent connu",
+                    TraitementsEnCours = "Aucun traitement en cours",
+                    AllergiesConnues = patient.Allergies ?? "Aucune allergie connue",
                     DateCreation = DateTime.UtcNow,
                     EstActif = true
                 };
@@ -114,14 +136,18 @@ namespace MedicalApp.API.Services
                 
                 return _mapper.Map<PatientDTO>(patient);
             }
-            catch (InvalidOperationException)
+            catch (ArgumentException ex)
             {
-                throw;
+                throw new ApplicationException($"Validation échouée: {ex.Message}");
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new ApplicationException($"Erreur: {ex.Message}");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erreur lors de la création du patient");
-                throw new ApplicationException("Impossible de créer le patient");
+                throw new ApplicationException("Erreur serveur lors de la création du patient");
             }
         }
 
@@ -129,12 +155,27 @@ namespace MedicalApp.API.Services
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(patientDTO.Nom))
+                    throw new ArgumentException("Le nom est obligatoire");
+                
+                if (string.IsNullOrWhiteSpace(patientDTO.Prenom))
+                    throw new ArgumentException("Le prénom est obligatoire");
+                
+                if (string.IsNullOrWhiteSpace(patientDTO.Telephone))
+                    throw new ArgumentException("Le téléphone est obligatoire");
+                
+                if (string.IsNullOrWhiteSpace(patientDTO.Email))
+                    throw new ArgumentException("L'email est obligatoire");
+                
+                if (!IsValidEmail(patientDTO.Email))
+                    throw new ArgumentException("Format d'email invalide. Exemple: nom@domaine.com");
+
                 var patient = await _context.Patients
                     .FirstOrDefaultAsync(p => p.Id == id && p.EstActif);
                 
                 if (patient == null)
                 {
-                    throw new KeyNotFoundException($"Patient avec ID {id} non trouvé");
+                    throw new KeyNotFoundException($"Patient avec l'ID {id} non trouvé");
                 }
 
                 // Vérifier si l'email est déjà utilisé par un autre patient
@@ -145,31 +186,33 @@ namespace MedicalApp.API.Services
                     
                     if (existingPatient != null)
                     {
-                        throw new InvalidOperationException("Cet email est déjà utilisé par un autre patient");
+                        throw new InvalidOperationException($"L'email '{patientDTO.Email}' est déjà utilisé par un autre patient");
                     }
                 }
 
                 _mapper.Map(patientDTO, patient);
-                patient.DateCreation = DateTime.UtcNow;
-                
                 await _context.SaveChangesAsync();
                 
                 _logger.LogInformation($"Patient mis à jour : {patient.Nom} {patient.Prenom}");
                 
                 return _mapper.Map<PatientDTO>(patient);
             }
+            catch (ArgumentException ex)
+            {
+                throw new ApplicationException($"Validation échouée: {ex.Message}");
+            }
             catch (KeyNotFoundException)
             {
                 throw;
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
-                throw;
+                throw new ApplicationException($"Erreur: {ex.Message}");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la mise à jour du patient {id}");
-                throw new ApplicationException($"Impossible de mettre à jour le patient {id}");
+                throw new ApplicationException("Erreur serveur lors de la mise à jour du patient");
             }
         }
 
@@ -185,7 +228,6 @@ namespace MedicalApp.API.Services
                     return false;
                 }
 
-                // Suppression logique
                 patient.EstActif = false;
                 await _context.SaveChangesAsync();
                 
@@ -196,7 +238,7 @@ namespace MedicalApp.API.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la suppression du patient {id}");
-                throw new ApplicationException($"Impossible de supprimer le patient {id}");
+                throw new ApplicationException("Erreur serveur lors de la suppression du patient");
             }
         }
 
@@ -229,7 +271,7 @@ namespace MedicalApp.API.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"Erreur lors de la recherche de patients avec le terme : {searchTerm}");
-                throw new ApplicationException("Impossible d'effectuer la recherche");
+                throw new ApplicationException("Erreur serveur lors de la recherche");
             }
         }
 
@@ -242,6 +284,20 @@ namespace MedicalApp.API.Services
         public async Task<IEnumerable<PatientDTO>> GetActivePatientsAsync()
         {
             return await GetAllPatientsAsync();
+        }
+
+        // Méthode utilitaire pour valider l'email
+        private bool IsValidEmail(string email)
+        {
+            try
+            {
+                var addr = new System.Net.Mail.MailAddress(email);
+                return addr.Address == email;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }
