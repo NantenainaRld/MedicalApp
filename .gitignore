@@ -1,5 +1,88 @@
-node_modules/
+# .NET
 bin/
 obj/
 *.db
-*.*db-journal
+*.db-journal
+*.log
+*.tmp
+*.temp
+*.cache
+*.suo
+*.userprefs
+*.pidb
+*.dbmdl
+*.cache
+*.ncrunch*
+*.orig
+*.opensdf
+*.sdf
+*.psess
+*.vsp
+*.vspx
+*.sln.ide/
+*.swp
+*.swo
+*.~*
+*.bak
+*.old
+*.orig
+*.rej
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+*.tsbuildinfo
+
+# React / Vite
+dist/
+dist-ssr/
+*.local
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.pid
+*.seed
+*.pid.lock
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.temp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.classpath
+.project
+.settings/
+*.iml
+
+# Coverage
+coverage/
+*.lcov
+*.coverage
+*.nyc-output
+
+# Misc
+*.pem
+*.p12
+*.pfx
+*.cer
+*.crt
+*.key
+*.csr
+*.pub
+*.priv
